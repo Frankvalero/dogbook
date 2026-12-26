@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DogBook Creator Studio</title>
+<meta name="description" content="Estudio 3D gratuito para construir robots en el navegador: edita piezas, guarda versiones en la bóveda PDM y exporta OBJ, STL y GLB.">
+<meta name="theme-color" content="#0c1526">
+<meta property="og:title" content="DogBook Creator Studio">
+<meta property="og:description" content="Construye tu robot en 3D desde el navegador.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f0c463'%3E%3Cellipse cx='12' cy='16' rx='5.4' ry='4.6'/%3E%3Cellipse cx='4.6' cy='10.6' rx='2.1' ry='2.9'/%3E%3Cellipse cx='9' cy='6' rx='2.2' ry='3.1'/%3E%3Cellipse cx='15' cy='6' rx='2.2' ry='3.1'/%3E%3Cellipse cx='19.4' cy='10.6' rx='2.1' ry='2.9'/%3E%3C/svg%3E">
+<style>
+:root{--navy:#0c1526;--deep:#17407c;--ink:#10203a;--soft:#50617c;--gold:#f0c463;--line:#d3dceb;--paper:#fff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+h1{font-size:clamp(36px,4.6vw,58px);line-height:1.05;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,42px);line-height:1.1;letter-spacing:-.015em;font-weight:700;text-wrap:balance}
+h3{font-size:20px;line-height:1.3}
+a{color:inherit}img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid #3d8bff;outline-offset:3px}
+.band{padding:clamp(56px,8vw,112px) max(5vw,20px)}
+.in{max-width:1180px;margin:auto}
+.cta{display:inline-flex;align-items:center;min-height:50px;padding:12px 24px;border-radius:9px;background:var(--gold);color:#17233a;font-weight:700;text-decoration:none;transition:background .15s}
+.cta:hover{background:#ffd982}
+
+/* portada */
+.hero{position:relative;background:var(--navy);color:#eef3fb;overflow:hidden;min-height:min(100svh,900px);display:flex;flex-direction:column}
+.hero header{position:relative;z-index:2;display:flex;align-items:center;gap:28px;padding:18px max(5vw,20px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;margin-right:auto;text-decoration:none}
+.logo svg{width:30px;fill:var(--gold)}
+.hero header a:not(.logo){text-decoration:none;font-size:16px;color:#c9d6ea;padding:10px 0}
+.hero header a:not(.logo):hover{color:#fff}
+.view{position:absolute;inset:0}
+.view iframe,.view img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.view iframe{opacity:0;transition:opacity .6s}.view iframe.on{opacity:1}
+.txt{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:22px;padding:20px max(5vw,20px) 40px;pointer-events:none}
+.txt>*{max-width:560px}.txt a,.txt button{pointer-events:auto}
+.txt p{font-size:19px;color:#c9d6ea;line-height:1.5}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid #3c5c8a;background:#14223ae0;color:#e6edf8;cursor:pointer}
+.acts button:hover{border-color:#7fa3d6}.acts button[aria-pressed=true]{background:#e6edf8;color:#10203a;border-color:#e6edf8}
+.txt small{font-size:14px;color:#a5b6d0}
+@media(max-width:899px){.hero{min-height:0}.txt{display:contents}.txt>*{max-width:620px;margin:0 max(5vw,20px) 20px}.txt h1{margin-top:20px}.txt .cta{align-self:flex-start}.view{position:relative;inset:auto;height:min(60svh,560px);order:1}.txt .acts,.txt small{order:2}.txt .acts{margin-top:20px}.txt small{margin-bottom:32px}}
+@media(max-width:640px){.hero header a:not(.logo){display:none}}
+
+/* pasos */
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:clamp(28px,4vw,64px);align-items:center;margin-top:44px}
+.steps ol{list-style:none;counter-reset:n}
+.steps li{counter-increment:n;padding:16px 0 16px 46px;position:relative;border-top:1px solid var(--line)}
+.steps li:first-child{border:0}
+.steps li::before{content:counter(n);position:absolute;left:0;top:16px;width:30px;height:30px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-content:center;font-size:15px;font-weight:700}
+.steps li p{color:var(--soft);font-size:16px;line-height:1.5}
+.steps figure img{border-radius:10px;box-shadow:0 24px 60px -20px #0c152699}
+.lead{color:var(--soft);font-size:19px;max-width:620px;margin-top:14px}
+
+/* funciones */
+.blue{background:var(--deep);color:#fff}
+.blue .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,72px);margin-top:40px}
+.blue .g div{border-top:1px solid #ffffff3d;padding:22px 0 28px}
+.blue .g p{color:#d5e2f6;margin-top:6px}
+
+/* versiones */
+.pdm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
+.pdm div{border:1px solid var(--line);border-radius:10px;padding:22px}
+.pdm b{display:block;font-size:19px}.pdm p{color:var(--soft);font-size:16px;margin-top:8px}
+.pdm span{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:15px}
+.pdm span::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c)}
+.note{font-size:15px;color:var(--soft);margin-top:18px}
+
+/* preguntas */
+.faq{background:#eef3fa}
+.faq .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:clamp(24px,4vw,64px)}
+details{border-top:1px solid #c3d0e4}details:last-child{border-bottom:1px solid #c3d0e4}
+summary{cursor:pointer;padding:18px 36px 18px 0;font-weight:600;font-size:18px;list-style:none;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:6px;top:12px;font-size:26px;font-weight:400;line-height:1.4}
+details[open] summary::after{content:"−"}
+details p{padding:0 36px 20px 0;color:#3c4d68}
+
+.end{background:var(--navy);color:#eef3fb}
+.end .in{display:flex;flex-wrap:wrap;gap:26px;align-items:center;justify-content:space-between}
+.end footer{max-width:1180px;margin:64px auto 0;padding-top:22px;border-top:1px solid #2c4669;color:#a5b6d0;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+@media(max-width:860px){.steps,.faq .in{grid-template-columns:minmax(0,1fr)}.steps figure{order:-1}.pdm{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.blue .g{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<section class="hero">
+ <header>
+  <a class="logo" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.4" ry="4.6"/><ellipse cx="4.6" cy="10.6" rx="2.1" ry="2.9"/><ellipse cx="9" cy="6" rx="2.2" ry="3.1"/><ellipse cx="15" cy="6" rx="2.2" ry="3.1"/><ellipse cx="19.4" cy="10.6" rx="2.1" ry="2.9"/></svg>DogBook</a>
+  <a href="#pasos">Cómo funciona</a><a href="#funciones">Funciones</a><a href="#preguntas">Preguntas</a><a href="estudio.html#guia">Guía de uso</a>
+ </header>
+ <div class="txt">
+  <h1>Construye tu robot en 3D desde el navegador</h1>
+  <p>Parte de un robot de 155 piezas, cámbialo a tu gusto y llévatelo en OBJ, STL o GLB. Es gratis, sin instalación y sin cuenta.</p>
+  <a class="cta" href="estudio.html">Abrir el estudio</a>
+  <div class="acts" id="acts" role="group" aria-label="Acciones del robot" hidden>
+   <button data-a="wave" aria-pressed="false">Saludar</button><button data-a="dance" aria-pressed="false">Bailar</button><button data-a="mission" aria-pressed="false">Mover una caja</button><button data-a="xray" aria-pressed="false">Ver por dentro</button><button data-a="explode" aria-pressed="false">Desmontar</button>
+  </div>
+  <small id="tipo" hidden>Arrastra el robot para girarlo.</small>
+ </div>
+ <div class="view" id="view"><img id="poster" src="img/robot.jpg" alt="Robot guía DogBook, azul y dorado, con ruedas y una huella en el pecho" hidden><iframe id="bot" src="robot.html" title="Robot guía DogBook en 3D" tabindex="-1"></iframe></div>
+</section>
+
+<main>
+<section class="band" id="pasos"><div class="in">
+ <h2>Del primer cubo al archivo final</h2>
+ <p class="lead">El estudio incluye un proyecto de práctica, DOGBOT-01, que te acompaña por estos pasos y los marca cuando los completas.</p>
+ <div class="steps">
+  <ol>
+   <li><h3>Construye el modelo</h3><p>Usa el robot inicial o empieza desde cero.</p></li>
+   <li><h3>Personaliza las piezas</h3><p>Cambia color, material, tamaño, posición y giro.</p></li>
+   <li><h3>Guárdalo en la bóveda</h3><p>Cada proyecto recibe su código, como DB-0001.</p></li>
+   <li><h3>Registra versiones</h3><p>Vuelve a una anterior cuando lo necesites.</p></li>
+   <li><h3>Exporta el resultado</h3><p>Descarga el robot para abrirlo en otros programas.</p></li>
+  </ol>
+  <figure><a href="estudio.html" aria-label="Abrir el estudio"><img src="img/estudio.jpg" width="1440" height="900" loading="lazy" alt="Editor del estudio con el árbol de piezas, el robot en 3D y el panel de propiedades"></a></figure>
+ </div>
+</div></section>
+
+<section class="band blue" id="funciones"><div class="in">
+ <h2>Un taller completo en una pestaña</h2>
+ <div class="g">
+  <div><h3>Edición pieza a pieza</h3><p>Árbol de componentes, medidas exactas, duplicado, simetría y deshacer.</p></div>
+  <div><h3>Robot animado</h3><p>Camina, baila, saluda, transporta cajas y se conduce con el teclado.</p></div>
+  <div><h3>Interior visible</h3><p>Carcasa transparente, corte de sección, vista desmontada y placa electrónica conceptual.</p></div>
+  <div><h3>Plano y exportación</h3><p>Plano con vistas y cotas nominales, además de archivos OBJ, STL, GLB y JSON.</p></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="in">
+ <h2>Cada cambio queda en su versión</h2>
+ <p class="lead">La bóveda PDM guarda el historial y el estado de cada robot, para saber siempre cuál es el bueno.</p>
+ <div class="pdm">
+  <div><b>DB-0001 · Versión 1</b><span style="--c:#e0a92e">Borrador</span><p>Primer diseño guardado.</p></div>
+  <div><b>DB-0001 · Versión 2</b><span style="--c:#2f7bea">En revisión</span><p>Nuevos colores, pendiente de revisar.</p></div>
+  <div><b>DB-0001 · Versión 3</b><span style="--c:#23a866">Aprobado</span><p>Lista para exportar.</p></div>
+ </div>
+ <p class="note">Historial de ejemplo.</p>
+</div></section>
+
+<section class="band faq" id="preguntas"><div class="in">
+ <h2>Antes de empezar</h2>
+ <div>
+  <details open><summary>¿Dónde se guardan mis robots?</summary><p>Solo en tu navegador. No se suben a internet ni aparecen en otros dispositivos. Descarga una «Copia PDM» de vez en cuando: si borras los datos del navegador, se borran también los robots.</p></details>
+  <details><summary>¿Puedo imprimirlo en 3D?</summary><p>Puedes exportar un STL, pero las medidas son nominales y el diseño no está certificado para fabricar. Revísalo en tu programa de impresión antes de usarlo.</p></details>
+  <details><summary>¿Las animaciones simulan un robot real?</summary><p>No. Son visuales: no calculan física validada ni controlan un robot físico.</p></details>
+  <details><summary>¿Tiene relación con SOLIDWORKS?</summary><p>No. DogBook es un prototipo educativo independiente, con un editor propio más sencillo.</p></details>
+  <details><summary>¿Funciona en el móvil?</summary><p>Se adapta a pantallas pequeñas, aunque para editar con precisión es más cómodo un ordenador. Necesita un navegador actual con WebGL2.</p></details>
+ </div>
+</div></section>
+</main>
+
+<section class="band end"><div class="in"><h2>Tu robot te espera en el taller</h2><a class="cta" href="estudio.html">Abrir el estudio</a></div>
+ <footer><span>DogBook · Imagina. Diseña. Construye. Crea.</span><span>Prototipo web educativo</span></footer>
+</section>
+<script>
+{const $=i=>document.getElementById(i),bot=$('bot'),btns=[...$('acts').children],send=c=>bot.contentWindow.postMessage({robot:c},'*');
+let on='';const mark=a=>{on=a;btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a))};
+const poster=()=>{$('poster').hidden=false;bot.remove();$('acts').hidden=$('tipo').hidden=true};
+let ok=false;
+addEventListener('message',e=>{if(e.source!==bot.contentWindow)return;const m=e.data&&e.data.dogbook;if(!m)return;
+ if(m.fail)poster();
+ if(m.ready){ok=true;bot.classList.add('on');$('acts').hidden=$('tipo').hidden=false;
+  new IntersectionObserver(([x])=>bot.isConnected&&send(x.isIntersecting?'play':'pause')).observe($('view'))}
+ if('mode'in m){if(m.mode)mark(m.mode);else if(['wave','dance','mission'].includes(on))mark('')}});
+btns.forEach(b=>b.onclick=()=>{const a=b.dataset.a,off=on===a;send(off?'stop':a);mark(off?'':a)});
+setTimeout(()=>{if(!ok)$('poster').hidden=false},6000);}
+</script>
+</body>
+</html>
