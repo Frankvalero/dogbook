@@ -461,7 +461,10 @@ function robotParts(){
 /* jerarquía de articulaciones: [padre, pivote] */
 const JOINTS={root:[null,[0,FLOOR,0]],torso:['root',[0,-70,0]],head:['torso',[0,78,0]]};
 for(const [s,j] of [[-1,'L'],[1,'R']]){JOINTS['arm'+j]=['torso',[s*82,32,0]];JOINTS['fore'+j]=['arm'+j,[s*106,-64,0]];JOINTS['hand'+j]=['fore'+j,[s*111,-138,10]];JOINTS['leg'+j]=['root',[s*39,-86,0]];JOINTS['shin'+j]=['leg'+j,[s*39,-161,2]];JOINTS['wheel'+j]=['shin'+j,[s*88,-241,8]]}
-const JN={root:'Base fija',torso:'Torso',head:'Cabeza',armL:'Hombro izq.',armR:'Hombro der.',foreL:'Codo izq.',foreR:'Codo der.',handL:'Muñeca izq.',handR:'Muñeca der.',legL:'Cadera izq.',legR:'Cadera der.',shinL:'Rodilla izq.',shinR:'Rodilla der.',wheelL:'Rueda izq.',wheelR:'Rueda der.'};
+/* ruedas mecanum de un rover de cuatro ruedas: hijas de root, giran en X */
+for(const [k,x,z] of [['FL',-128,122],['FR',128,122],['RL',-128,-122],['RR',128,-122]])JOINTS['mec'+k]=['root',[x,-221,z]];
+const JN={root:'Base fija',torso:'Torso',head:'Cabeza',armL:'Hombro izq.',armR:'Hombro der.',foreL:'Codo izq.',foreR:'Codo der.',handL:'Muñeca izq.',handR:'Muñeca der.',legL:'Cadera izq.',legR:'Cadera der.',shinL:'Rodilla izq.',shinR:'Rodilla der.',wheelL:'Rueda izq.',wheelR:'Rueda der.',mecFL:'Rueda mecanum del. izq.',mecFR:'Rueda mecanum del. der.',mecRL:'Rueda mecanum tras. izq.',mecRR:'Rueda mecanum tras. der.'};
+const hasMec=()=>parts.some(p=>p.joint.startsWith('mec'));
 /* cinemática directa: pose en grados → matrices */
 function fk(pose,root){const o={};for(const k in JOINTS){const [pa,p]=JOINTS[k],a=pose[k]||[0,0,0];let R=M4.mul(M4.mul(M4.t(...p),M4.r(a[0]*RAD,a[1]*RAD,a[2]*RAD)),M4.t(-p[0],-p[1],-p[2]));if(k==='root')R=M4.mul(M4.mul(M4.t(root.x,root.y,root.z),M4.r(0,root.yaw,0)),R);o[k]=pa?M4.mul(o[pa],R):R}return o}
 
@@ -472,6 +475,8 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
  BOX:[172,88,92],
  set(m){if(m&&this.battery<=1&&m!=='wave'){toast('Batería virtual agotada. Pulsa «Recargar».','warn');return false}
   if(this.mode==='mission'&&m!=='mission'){this.box=this.tables=null;this.load=0;this.carry=false}
+  if(m==='mecanum'&&this.mode!=='mecanum'){if(!hasMec()){toast('Este robot no tiene piezas en las ruedas mecanum. Usa «Asignar ruedas mecanum» o elige una rueda mecanum en «Se mueve con».','warn');return false}Object.assign(this,{mk:{},mv:[0,0,0],mAuto:true,mStep:-1,mSeg:null})}
+  if(this.mode==='mecanum'&&m!=='mecanum')this.mecRest();
   this.mode=m;this.t=this.st=this.step=0;this.vel=0;if(m==='mission')this.startMission();if(m==='walk'){this.home=[this.root.x,this.root.z,this.root.yaw]}if(m==='jump'){this.jh=0;this.base=Math.min(FLOOR,this.lowY(fk({},{x:0,y:0,z:0,yaw:0})))}
   if(!m){this.state='En reposo'}this.say=m==='wave'?'¡Hola! Soy tu robot guía DogBook.':'';if(m==='wave')speak(this.say);return true},
  /* salto: punto más bajo de las piezas visibles para una pose, con la base en el origen. Las esquinas de la caja de cada pieza dan una cota; solo se recorren los vértices de las piezas que pueden ser las más bajas */
@@ -488,7 +493,30 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
   const air=t>.45&&t<.95?Math.sin(Math.PI*s)*10:0;
   this.state=t<.35?'Saltando · preparación':t<.95?'Saltando · en el aire':'Saltando · aterrizaje';
   return {torso:[crouch*7,0,0],head:[-crouch*4,0,0],legL:[-crouch*28-air,0,0],legR:[-crouch*28-air,0,0],shinL:[crouch*56+air*1.6,0,0],shinR:[crouch*56+air*1.6,0,0],armL:[arms,0,-6],armR:[arms,0,6],foreL:[-crouch*14,0,0],foreR:[-crouch*14,0,0]}},
- reset(){this.set('');this.root={x:0,y:0,z:0,yaw:0};this.pose={};this.wL=this.wR=0},
+ reset(){this.set('');this.root={x:0,y:0,z:0,yaw:0};this.pose={};this.wL=this.wR=0;this.mw=[0,0,0,0]},
+ /* ruedas mecanum. Signo + = la parte superior de la rueda va hacia +Z. Orden FL, FR, RL, RR.
+    sx: aporte del desplazamiento lateral hacia +X; sr: aporte de la rotación con el frente hacia +X (yaw creciente) */
+ MEC:{K:['FL','FR','RL','RR'],sx:[1,-1,-1,1],sr:[1,-1,1,-1],R:62},
+ /* secuencia automática: [estado, x, z, giro en grados], con el inicio en el origen */
+ MSEQ:[['avanzando',0,200,0],['retrocediendo',0,0,0],['de lado hacia +X',200,0,0],['de lado hacia −X',0,0,0],['rotando hacia +X',0,0,90],['rotando hacia −X',0,0,-90],['volviendo al inicio',0,0,0]],
+ mw:[0,0,0,0],mk:{},mv:[0,0,0],mAuto:true,mStep:-1,mSeg:null,
+ /* al salir de la animación el robot y las ruedas vuelven al reposo; las piezas no se tocan */
+ mecRest(){this.root={x:0,y:0,z:0,yaw:0};this.mw=[0,0,0,0];this.mk={};this.mv=[0,0,0];this.mSeg=null;goal.t=[0,goal.t[1],0]},
+ mecSeg(n,label,to){const r=this.root,f=[r.x,r.z,r.yaw],D=Math.hypot(to[0]-f[0],to[1]-f[1]),A=Math.abs(to[2]-f[2]);this.mStep=n;this.mSeg={label,f,to,t:0,T:Math.max(.8,1.5*D/150,1.5*A/.9)}},
+ mec(dt){const r=this.root,b=[r.x,r.z,r.yaw],K=this.mk,v=this.mv,on=q=>K[q]?1:0,e=1-Math.exp(-6*dt);
+  if(on('f')||on('b')||on('l')||on('r')||on('cw')||on('ccw')){this.mAuto=false;this.mSeg=null}
+  if(!this.mAuto){/* control manual: velocidades en el marco del robot, con arranque y frenada suaves */
+   v[0]=lerp(v[0],(on('r')-on('l'))*160,e);v[1]=lerp(v[1],(on('f')-on('b'))*160,e);v[2]=lerp(v[2],(on('cw')-on('ccw'))*.9,e);
+   r.yaw+=v[2]*dt;const c=Math.cos(r.yaw),s=Math.sin(r.yaw),nx=r.x+(v[0]*c+v[1]*s)*dt,nz=r.z+(v[1]*c-v[0]*s)*dt;if(Math.hypot(nx,nz)<600){r.x=nx;r.z=nz}else v[0]=v[1]=0;
+   this.state=Math.hypot(v[0],v[1])>4||Math.abs(v[2])>.05?'Mecanum · control manual':'Mecanum · pulsa «Automático»'}
+  else{if(!this.mSeg){if(this.mStep<0){r.yaw=Math.atan2(Math.sin(r.yaw),Math.cos(r.yaw));b[2]=r.yaw;this.mecSeg(-1,'volviendo al inicio',[0,0,0])}else{const q=this.MSEQ[this.mStep];this.mecSeg(this.mStep,q[0],[q[1],q[2],q[3]*RAD])}}
+   const g=this.mSeg;g.t+=dt;const q=clamp(g.t/g.T,0,1),E=q*q*(3-2*q);r.x=lerp(g.f[0],g.to[0],E);r.z=lerp(g.f[1],g.to[1],E);r.yaw=lerp(g.f[2],g.to[2],E);this.state='Mecanum · '+g.label;
+   if(g.t>=g.T+.5){this.mStep=(this.mStep+1)%this.MSEQ.length;this.mSeg=null}}
+  /* las ruedas giran según el desplazamiento real del robot (radio 62 mm): ángulo = distancia / radio */
+  const dx=r.x-b[0],dz=r.z-b[1],dw=r.yaw-b[2],ym=b[2]+dw/2,c=Math.cos(ym),s=Math.sin(ym),lx=dx*c-dz*s,lz=dx*s+dz*c,M=this.MEC,P=JOINTS.mecFL[1],L=Math.abs(P[0])+Math.abs(P[2]);
+  for(let i=0;i<4;i++)this.mw[i]=(this.mw[i]+(lz+M.sx[i]*lx+M.sr[i]*dw*L)/M.R)%(2*Math.PI);
+  this.vel=dt>0?Math.hypot(dx,dz)/dt:0;
+  return {head:[0,this.mAuto?Math.sin(this.t*.8)*22:0,0]}},
  pick:{torso:[8,0,0],head:[12,0,0],armL:[-52,0,-13],armR:[-52,0,13],foreL:[-22,0,0],foreR:[-22,0,0]},
  hold:{torso:[-3,0,0],head:[2,0,0],armL:[-62,0,0],armR:[-62,0,0],foreL:[-26,0,0],foreR:[-26,0,0]},
  grab(open){const p=JSON.parse(JSON.stringify(this.pick));if(!open){p.armL[2]=p.armR[2]=0}return p},
@@ -521,16 +549,17 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
   if(m==='dance'){this.state='Bailando';const b=t*6.2,s=Math.sin(b/2),ph=Math.floor(t/3.4)%3;r.yaw+=(ph===2?3.7:Math.cos(b/2)*.8)*dt;T={torso:[3*Math.sin(b),s*10,s*5],head:[6*Math.sin(b),-s*12,s*9],legL:[0,0,-s*4],legR:[0,0,-s*4],shinL:[0,0,s*4],shinR:[0,0,s*4],armL:ph===1?[0,0,-150+s*18]:[-60+s*50,0,-16],armR:ph===1?[0,0,150+s*18]:[-60-s*50,0,16],foreL:ph===1?[0,0,s*22]:[-60,0,0],foreR:ph===1?[0,0,s*22]:[-60,0,0]};k=14}
   if(m==='drive'){const K=this.keys,f=(K.u?1:0)-(K.d?1:0),g=(K.l?1:0)-(K.r?1:0);this.dv=lerp(this.dv||0,f*190,1-Math.exp(-5*dt));this.dw=lerp(this.dw||0,g*1.9,1-Math.exp(-7*dt));r.yaw+=this.dw*dt;const nx=r.x+Math.sin(r.yaw)*this.dv*dt,nz=r.z+Math.cos(r.yaw)*this.dv*dt;if(Math.hypot(nx,nz)<900){r.x=nx;r.z=nz}this.wL+=(this.dv+this.dw*88)*dt/42;this.wR+=(this.dv-this.dw*88)*dt/42;this.vel=Math.abs(this.dv);this.state=this.vel>4||Math.abs(this.dw)>.05?'Conducción manual':'Conducción manual · en espera';T={torso:[this.dv*.022,0,this.dw*2],head:[-this.dv*.012,this.dw*13,0],armL:[this.dv*.07,0,-5],armR:[this.dv*.07,0,5],foreL:[-12,0,0],foreR:[-12,0,0]}}
   if(m==='jump'){T=this.jump(t);k=30}
+  if(m==='mecanum'){T=this.mec(dt);k=4}
   if(m==='mission')T=this.mission(dt)||{};
   if(m==='mission')k=5.5;
-  const e=1-Math.exp(-k*dt);for(const j in JOINTS){if(j==='root'||j.startsWith('wheel'))continue;const a=this.pose[j]||(this.pose[j]=[0,0,0]),b=T[j]||[0,0,0];for(let q=0;q<3;q++)a[q]=lerp(a[q],b[q],e)}
-  this.pose.wheelL=[this.wL/RAD,0,0];this.pose.wheelR=[this.wR/RAD,0,0];
+  const e=1-Math.exp(-k*dt);for(const j in JOINTS){if(j==='root'||j.startsWith('wheel')||j.startsWith('mec'))continue;const a=this.pose[j]||(this.pose[j]=[0,0,0]),b=T[j]||[0,0,0];for(let q=0;q<3;q++)a[q]=lerp(a[q],b[q],e)}
+  this.pose.wheelL=[this.wL/RAD,0,0];this.pose.wheelR=[this.wR/RAD,0,0];this.MEC.K.forEach((q,i)=>this.pose['mec'+q]=[this.mw[i]/RAD,0,0]);
   /* apoyo: la rueda más baja siempre toca el suelo */
   const J=fk(this.pose,{x:0,y:0,z:0,yaw:0}),low=Math.min(M4.pt(J.shinL,JOINTS.wheelL[1])[1],M4.pt(J.shinR,JOINTS.wheelR[1])[1]);r.y=(m||Math.abs(-241-low)>.05)?-241-low:0;if(m==='jump'){r.y=Math.max(r.y,this.base-this.lowY(J))+this.jh;if(t>=this.JUMP){this.jh=0;this.set('')}}
   this.J=fk(this.pose,r);
   if(this.box?.held){this.box.p=this.mid(this.J);this.box.yaw=r.yaw}
   if(m){this.battery=Math.max(0,this.battery-dt*(.12+(this.vel>0?.16:0)+this.load*.2));if(this.battery<=1&&m!=='wave'){this.set('');toast('Batería virtual agotada: el robot se ha detenido. Pulsa «Recargar».','warn')}}},
- atRest(){return !this.mode&&Object.entries(this.pose).every(([k,a])=>k.startsWith('wheel')||a.every(v=>Math.abs(v)<7))},
+ atRest(){return !this.mode&&Object.entries(this.pose).every(([k,a])=>k.startsWith('wheel')||k.startsWith('mec')||a.every(v=>Math.abs(v)<7))},
  props(){const o=[];if(!this.tables)return o;const col=lin('#24406e'),g=lin(C.gold);this.tables.forEach(t=>{const h=t.top-FLOOR;o.push({key:'t',size:[104,8,200],r:3,M:M4.t(t.x,t.top-4,0),c:g,m:'gold',hex:C.gold},{key:'l',size:[56,h-14,110],r:8,M:M4.t(t.x,FLOOR+(h-14)/2+6,0),c:col,m:'paint',hex:'#24406e'},{key:'b',size:[92,8,170],r:3,M:M4.t(t.x,FLOOR+4,0),c:lin(C.gun),m:'steel',hex:C.gun})});
   const b=this.box,B=this.BOX,M=M4.mul(M4.t(...b.p),M4.r(0,b.yaw,0));o.push({size:B,r:3,M,c:lin('#b98a55'),m:'plastic',hex:'#b98a55'},{size:[B[0]+.8,B[1]+.8,18],r:2.6,M,c:lin('#1f6fe0'),m:'plastic',hex:'#1f6fe0'});return o.map(q=>({...q,g:geoOf({type:'rbox',size:q.size,r:q.r}),alpha:1,id:0}))}
 };
