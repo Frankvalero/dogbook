@@ -60,6 +60,7 @@ a{color:inherit}img{max-width:100%;height:auto;display:block}
 .blue{background:var(--deep);color:#fff}
 .blue .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,72px);margin-top:40px}
 .blue .g div{border-top:1px solid #ffffff3d;padding:22px 0 28px}
+.blue .g div:last-child:nth-child(odd){grid-column:1/-1}
 .blue .g p{color:#d5e2f6;margin-top:6px}
 
 /* versiones */
@@ -129,6 +130,7 @@ details p{padding:0 36px 20px 0;color:#3c4d68}
   <div><h3>Robot animado</h3><p>Camina, baila, saluda, transporta cajas y se conduce con el teclado.</p></div>
   <div><h3>Interior visible</h3><p>Carcasa transparente, corte de sección, vista desmontada y placa electrónica conceptual.</p></div>
   <div><h3>Plano y exportación</h3><p>Plano con vistas y cotas nominales, además de archivos OBJ, STL, GLB y JSON.</p></div>
+  <div><h3>Agente IA con Claude</h3><p>Describe el robot que imaginas y el agente cambia las piezas por ti. Necesita tu propia clave de API de Claude. <a href="estudio.html#agente">Abrir el agente</a></p></div>
  </div>
 </div></section>
 
@@ -146,7 +148,7 @@ details p{padding:0 36px 20px 0;color:#3c4d68}
 <section class="band faq" id="preguntas"><div class="in">
  <h2>Antes de empezar</h2>
  <div>
-  <details open><summary>¿Dónde se guardan mis robots?</summary><p>Solo en tu navegador. No se suben a internet ni aparecen en otros dispositivos. Descarga una «Copia PDM» de vez en cuando: si borras los datos del navegador, se borran también los robots.</p></details>
+  <details open><summary>¿Dónde se guardan mis robots?</summary><p>Solo en tu navegador. No se suben a internet ni aparecen en otros dispositivos, salvo que uses el agente IA, que envía a Anthropic los datos y las imágenes del robot abierto. Descarga una «Copia PDM» de vez en cuando: si borras los datos del navegador, se borran también los robots.</p></details>
   <details><summary>¿Puedo imprimirlo en 3D?</summary><p>Puedes exportar un STL, pero las medidas son nominales y el diseño no está certificado para fabricar. Revísalo en tu programa de impresión antes de usarlo.</p></details>
   <details><summary>¿Las animaciones simulan un robot real?</summary><p>No. Son visuales: no calculan física validada ni controlan un robot físico.</p></details>
   <details><summary>¿Tiene relación con SOLIDWORKS?</summary><p>No. DogBook es un prototipo educativo independiente, con un editor propio más sencillo.</p></details>
