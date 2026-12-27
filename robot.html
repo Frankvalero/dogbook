@@ -565,8 +565,8 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
   const k=(1+I.fast*.9)*(1-I.slow*.6),turn=clamp(I.rx+(mec?0:I.lx),-1,1);
   if(this.pHome&&(Math.abs(I.ly)+Math.abs(I.lx)+Math.abs(I.rx))>0)this.pHome=false;
   if(this.pHome){/* volver al centro con suavidad */const q=1-Math.exp(-4*dt),y=Math.atan2(Math.sin(r.yaw),Math.cos(r.yaw));r.x=lerp(r.x,0,q);r.z=lerp(r.z,0,q);b[2]=y;r.yaw=lerp(y,0,q);if(Math.hypot(r.x,r.z)<1&&Math.abs(r.yaw)<.005){r.x=r.z=r.yaw=0;this.pHome=false}}
-  else{/* velocidades en el marco del robot: avance hacia su frente, lateral hacia su derecha y giro (+ = a su izquierda) */
-   v[0]=lerp(v[0],(mec?I.lx:0)*170*k,e);v[1]=lerp(v[1],-I.ly*170*k,e);v[2]=lerp(v[2],-turn*1.8*Math.sqrt(k),e);
+  else{/* velocidades en el marco del robot: avance hacia su frente, lateral hacia −X (el stick a la derecha va a +X, como ▶ en «Conducir mecanum») y giro (+ = a su izquierda) */
+   v[0]=lerp(v[0],(mec?-I.lx:0)*170*k,e);v[1]=lerp(v[1],-I.ly*170*k,e);v[2]=lerp(v[2],-turn*1.8*Math.sqrt(k),e);
    for(let q=0;q<3;q++)if(Math.abs(v[q])<(q<2?.8:.004)&&!(q===0?mec&&I.lx:q===1?I.ly:turn))v[q]=0;
    r.yaw+=v[2]*dt;const c=Math.cos(r.yaw),s=Math.sin(r.yaw);let nx=r.x+(v[1]*s-v[0]*c)*dt,nz=r.z+(v[1]*c+v[0]*s)*dt;/* recorrido limitado a un círculo alrededor del centro para que no se pierda de vista */const d=Math.hypot(nx,nz),lim=Math.max(this.PLIM,Math.hypot(r.x,r.z));if(d>lim){nx*=lim/d;nz*=lim/d}r.x=nx;r.z=nz}
   const dist=this.spinWheels(b);this.vel=dt>0?dist/dt:0;
