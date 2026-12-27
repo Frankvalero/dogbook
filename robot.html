@@ -472,11 +472,15 @@ function fk(pose,root){const o={};for(const k in JOINTS){const [pa,p]=JOINTS[k],
    5 · SIMULACIÓN VISUAL (cinemática, no física de ingeniería)
    ============================================================ */
 const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load:0,wL:0,wR:0,vel:0,box:null,tables:null,state:'En reposo',step:0,st:0,keys:{},say:'',carry:false,blinkT:2,blink:1,
+ /* mando: entrada normalizada (la escribe el lector del mando), velocidades [lateral, avance, giro], acción en curso y su tiempo */
+ pin:{lx:0,ly:0,rx:0,ry:0,fast:0,slow:0},pv:[0,0,0],pAct:'',pT:0,pHome:false,
  BOX:[172,88,92],
  set(m){if(m&&this.battery<=1&&m!=='wave'){toast('Batería virtual agotada. Pulsa «Recargar».','warn');return false}
   if(this.mode==='mission'&&m!=='mission'){this.box=this.tables=null;this.load=0;this.carry=false}
   if(m==='mecanum'&&this.mode!=='mecanum'){if(!hasMec()){toast('Este robot no tiene piezas en las ruedas mecanum. Usa «Asignar ruedas mecanum» o elige una rueda mecanum en «Se mueve con».','warn');return false}Object.assign(this,{mk:{},mv:[0,0,0],mAuto:true,mStep:-1,mSeg:null})}
   if(this.mode==='mecanum'&&m!=='mecanum')this.mecRest();
+  if(this.mode==='pad'&&m!=='pad')this.padRest();
+  if(m==='pad'&&this.mode!=='pad'){this.pRoot={...this.root};this.padDo('stop')}
   this.mode=m;this.t=this.st=this.step=0;this.vel=0;if(m==='mission')this.startMission();if(m==='walk'){this.home=[this.root.x,this.root.z,this.root.yaw]}if(m==='jump'){this.jh=0;this.base=Math.min(FLOOR,this.lowY(fk({},{x:0,y:0,z:0,yaw:0})))}
   if(!m){this.state='En reposo'}this.say=m==='wave'?'¡Hola! Soy tu robot guía DogBook.':'';if(m==='wave')speak(this.say);return true},
  /* salto: punto más bajo de las piezas visibles para una pose, con la base en el origen. Las esquinas de la caja de cada pieza dan una cota; solo se recorren los vértices de las piezas que pueden ser las más bajas */
@@ -539,14 +543,47 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
    case 10:this.state='Volviendo al punto de inicio';if(this.go(0,0,dt))nx(11);return {};
    case 11:this.state='Entrega completada';this.say='¡Entrega completada!';if(this.st>2.4){this.say='';this.side=-s;nx(0)}return {armL:[0,0,-14],armR:[-150,0,12+Math.sin(this.t*9)*12],head:[-6,0,6]};}
  },
+ /* poses reutilizables: saludar, caminar (fase w, amplitud a) y bailar (también gira la base) */
+ waveT(t){return {torso:[0,0,-2],head:[0,8,7+Math.sin(t*3)*3],armR:[-12,0,138],foreR:[0,0,22+Math.sin(t*8)*24],handR:[0,0,Math.sin(t*8-.6)*14],armL:[0,0,-6]}},
+ walkT(w,a=1){const s=Math.sin(w)*a,c=Math.cos(w),K=q=>Math.max(0,q)*26*a;return {torso:[2.5*a,s*4,s*1.4],head:[-a,-s*4,-s*1.4],legL:[-s*15-K(c)*.45,0,0],legR:[s*15-K(-c)*.45,0,0],shinL:[K(c),0,0],shinR:[K(-c),0,0],armL:[s*24,0,-3],armR:[-s*24,0,3],foreL:[-20*a,0,0],foreR:[-20*a,0,0]}},
+ danceT(t,dt){const b=t*6.2,s=Math.sin(b/2),ph=Math.floor(t/3.4)%3;this.root.yaw+=(ph===2?3.7:Math.cos(b/2)*.8)*dt;return {torso:[3*Math.sin(b),s*10,s*5],head:[6*Math.sin(b),-s*12,s*9],legL:[0,0,-s*4],legR:[0,0,-s*4],shinL:[0,0,s*4],shinR:[0,0,s*4],armL:ph===1?[0,0,-150+s*18]:[-60+s*50,0,-16],armR:ph===1?[0,0,150+s*18]:[-60-s*50,0,16],foreL:ph===1?[0,0,s*22]:[-60,0,0],foreR:ph===1?[0,0,s*22]:[-60,0,0]}},
+ /* ruedas según el desplazamiento real desde b=[x,z,yaw]: normales (radio 42, vía 88) y mecanum (radio 62) */
+ spinWheels(b){const r=this.root,dx=r.x-b[0],dz=r.z-b[1],dw=r.yaw-b[2],ym=b[2]+dw/2,c=Math.cos(ym),s=Math.sin(ym),lx=dx*c-dz*s,lz=dx*s+dz*c,M=this.MEC,P=JOINTS.mecFL[1],L=Math.abs(P[0])+Math.abs(P[2]);
+  for(let i=0;i<4;i++)this.mw[i]=(this.mw[i]+(lz+M.sx[i]*lx+M.sr[i]*dw*L)/M.R)%(2*Math.PI);
+  this.wL+=(lz+dw*88)/42;this.wR+=(lz-dw*88)/42;return Math.hypot(dx,dz)},
+ /* control con mando: movimiento solo visual. No toca las piezas, ni «Deshacer», ni lo que se exporta */
+ PLIM:600,PDUR:{jump:1.2,wave:6.5,dance:6.8},
+ padDo(a){if(a==='stop'){this.pv=[0,0,0];this.pAct='';this.pHome=false;this.say='';this.jh=0;this.pin={lx:0,ly:0,rx:0,ry:0,fast:0,slow:0};return}
+  if(a==='home'){this.pHome=true;this.pv=[0,0,0];return}
+  if(this.pAct===a&&a!=='jump'){this.pAct='';this.say='';return}
+  if(this.pAct==='jump')return;
+  this.pAct=a;this.pT=0;this.say='';if(a==='jump'){this.jh=0;this.base=Math.min(FLOOR,this.lowY(fk({},{x:0,y:0,z:0,yaw:0})))}if(a==='wave'){this.say='¡Hola! Soy tu robot guía DogBook.';speak(this.say)}},
+ /* al apagar el control el robot vuelve a donde estaba y las ruedas a su reposo */
+ padRest(){this.padDo('stop');this.root={x:0,y:0,z:0,yaw:0,...this.pRoot};this.pRoot=null;this.wL=this.wR=0;this.mw=[0,0,0,0];goal.t=[this.root.x,goal.t[1],this.root.z]},
+ pad(dt){const r=this.root,I=this.pin,v=this.pv,b=[r.x,r.z,r.yaw],mec=hasMec(),e=1-Math.exp(-6*dt);
+  const wheels=mec||parts.some(p=>p.visible&&p.joint.startsWith('wheel')),legs=!wheels&&parts.some(p=>p.visible&&/^(leg|shin)/.test(p.joint));
+  const k=(1+I.fast*.9)*(1-I.slow*.6),turn=clamp(I.rx+(mec?0:I.lx),-1,1);
+  if(this.pHome&&(Math.abs(I.ly)+Math.abs(I.lx)+Math.abs(I.rx))>0)this.pHome=false;
+  if(this.pHome){/* volver al centro con suavidad */const q=1-Math.exp(-4*dt),y=Math.atan2(Math.sin(r.yaw),Math.cos(r.yaw));r.x=lerp(r.x,0,q);r.z=lerp(r.z,0,q);b[2]=y;r.yaw=lerp(y,0,q);if(Math.hypot(r.x,r.z)<1&&Math.abs(r.yaw)<.005){r.x=r.z=r.yaw=0;this.pHome=false}}
+  else{/* velocidades en el marco del robot: avance hacia su frente, lateral hacia −X (el stick a la derecha va a +X, como ▶ en «Conducir mecanum») y giro (+ = a su izquierda) */
+   v[0]=lerp(v[0],(mec?-I.lx:0)*170*k,e);v[1]=lerp(v[1],-I.ly*170*k,e);v[2]=lerp(v[2],-turn*1.8*Math.sqrt(k),e);
+   for(let q=0;q<3;q++)if(Math.abs(v[q])<(q<2?.8:.004)&&!(q===0?mec&&I.lx:q===1?I.ly:turn))v[q]=0;
+   r.yaw+=v[2]*dt;const c=Math.cos(r.yaw),s=Math.sin(r.yaw);let nx=r.x+(v[1]*s-v[0]*c)*dt,nz=r.z+(v[1]*c+v[0]*s)*dt;/* recorrido limitado a un círculo alrededor del centro para que no se pierda de vista */const d=Math.hypot(nx,nz),lim=Math.max(this.PLIM,Math.hypot(r.x,r.z));if(d>lim){nx*=lim/d;nz*=lim/d}r.x=nx;r.z=nz}
+  const dist=this.spinWheels(b);this.vel=dt>0?dist/dt:0;
+  let T;if(legs){this.pW=(this.pW||0)+dist/26;const a=clamp(this.vel/110+Math.abs(v[2])*.25,0,1);T=a>.02?this.walkT(this.pW,a):{}}
+  else T={torso:[v[1]*.02,0,v[2]*2],head:[-v[1]*.01,v[2]*13,0],armL:[v[1]*.06,0,-5],armR:[v[1]*.06,0,5],foreL:[-12,0,0],foreR:[-12,0,0]};
+  this.state=this.pHome?'Mando · volviendo al centro':this.vel>4||Math.abs(v[2])>.05?'Mando · en marcha':'Mando · en espera';
+  if(this.pAct){this.pT+=dt;const t=this.pT,a=this.pAct;Object.assign(T,a==='jump'?this.jump(t):a==='wave'?this.waveT(t):this.danceT(t,dt));if(a==='wave')this.state='Mando · saludando';if(a==='dance')this.state='Mando · bailando';if(a!=='jump'&&t>=this.PDUR[a]){this.pAct='';this.say=''}}
+  const h=T.head||[0,0,0];T.head=[h[0]+I.ry*25,h[1],h[2]];return T},
  update(dt){dt=Math.min(dt,.05)*this.speed;this.t+=dt;const t=this.t,m=this.mode,r=this.root;let T={},k=9;
   /* parpadeo */this.blinkT-=dt;if(this.blinkT<-.16)this.blinkT=2+Math.random()*3.2;this.blink=this.blinkT<0?Math.max(.08,Math.abs(this.blinkT+.08)/.08):1;
   this.vel=m==='mission'?this.vel:0;
   if(!m){const b=Math.sin(performance.now()/900);T=UI.idle?{torso:[b*.5,0,0],head:[b*.9,Math.sin(performance.now()/2600)*5,0],armL:[0,0,-1.4-b*.7],armR:[0,0,1.4+b*.7]}:{}}
-  if(m==='wave'){this.state='Saludando';T={torso:[0,0,-2],head:[0,8,7+Math.sin(t*3)*3],armR:[-12,0,138],foreR:[0,0,22+Math.sin(t*8)*24],handR:[0,0,Math.sin(t*8-.6)*14],armL:[0,0,-6]};if(t>6.5)this.set('')}
+  if(m==='wave'){this.state='Saludando';T=this.waveT(t);if(t>6.5)this.set('')}
   if(m==='spin'){this.state='Girando';r.yaw+=dt*1.5;this.wL+=dt*3.1;this.wR-=dt*3.1;this.vel=130;T={armL:[0,0,-22],armR:[0,0,22],head:[0,14,0]}}
-  if(m==='walk'){this.state='Caminando';const w=t*4.6,s=Math.sin(w),c=Math.cos(w),R=230,v=62;this.vel=v;r.yaw+=v/R*dt;r.x+=Math.sin(r.yaw)*v*dt;r.z+=Math.cos(r.yaw)*v*dt;const K=q=>Math.max(0,q)*26;T={torso:[2.5,s*4,s*1.4],head:[-1,-s*4,-s*1.4],legL:[-s*15-K(c)*.45,0,0],legR:[s*15-K(-c)*.45,0,0],shinL:[K(c),0,0],shinR:[K(-c),0,0],armL:[s*24,0,-3],armR:[-s*24,0,3],foreL:[-20,0,0],foreR:[-20,0,0]};k=22}
-  if(m==='dance'){this.state='Bailando';const b=t*6.2,s=Math.sin(b/2),ph=Math.floor(t/3.4)%3;r.yaw+=(ph===2?3.7:Math.cos(b/2)*.8)*dt;T={torso:[3*Math.sin(b),s*10,s*5],head:[6*Math.sin(b),-s*12,s*9],legL:[0,0,-s*4],legR:[0,0,-s*4],shinL:[0,0,s*4],shinR:[0,0,s*4],armL:ph===1?[0,0,-150+s*18]:[-60+s*50,0,-16],armR:ph===1?[0,0,150+s*18]:[-60-s*50,0,16],foreL:ph===1?[0,0,s*22]:[-60,0,0],foreR:ph===1?[0,0,s*22]:[-60,0,0]};k=14}
+  if(m==='walk'){this.state='Caminando';const R=230,v=62;this.vel=v;r.yaw+=v/R*dt;r.x+=Math.sin(r.yaw)*v*dt;r.z+=Math.cos(r.yaw)*v*dt;T=this.walkT(t*4.6);k=22}
+  if(m==='dance'){this.state='Bailando';T=this.danceT(t,dt);k=14}
+  if(m==='pad'){T=this.pad(dt);k=this.pAct==='jump'?30:this.pAct?14:20}
   if(m==='drive'){const K=this.keys,f=(K.u?1:0)-(K.d?1:0),g=(K.l?1:0)-(K.r?1:0);this.dv=lerp(this.dv||0,f*190,1-Math.exp(-5*dt));this.dw=lerp(this.dw||0,g*1.9,1-Math.exp(-7*dt));r.yaw+=this.dw*dt;const nx=r.x+Math.sin(r.yaw)*this.dv*dt,nz=r.z+Math.cos(r.yaw)*this.dv*dt;if(Math.hypot(nx,nz)<900){r.x=nx;r.z=nz}this.wL+=(this.dv+this.dw*88)*dt/42;this.wR+=(this.dv-this.dw*88)*dt/42;this.vel=Math.abs(this.dv);this.state=this.vel>4||Math.abs(this.dw)>.05?'Conducción manual':'Conducción manual · en espera';T={torso:[this.dv*.022,0,this.dw*2],head:[-this.dv*.012,this.dw*13,0],armL:[this.dv*.07,0,-5],armR:[this.dv*.07,0,5],foreL:[-12,0,0],foreR:[-12,0,0]}}
   if(m==='jump'){T=this.jump(t);k=30}
   if(m==='mecanum'){T=this.mec(dt);k=4}
@@ -555,7 +592,7 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
   const e=1-Math.exp(-k*dt);for(const j in JOINTS){if(j==='root'||j.startsWith('wheel')||j.startsWith('mec'))continue;const a=this.pose[j]||(this.pose[j]=[0,0,0]),b=T[j]||[0,0,0];for(let q=0;q<3;q++)a[q]=lerp(a[q],b[q],e)}
   this.pose.wheelL=[this.wL/RAD,0,0];this.pose.wheelR=[this.wR/RAD,0,0];this.MEC.K.forEach((q,i)=>this.pose['mec'+q]=[this.mw[i]/RAD,0,0]);
   /* apoyo: la rueda más baja siempre toca el suelo */
-  const J=fk(this.pose,{x:0,y:0,z:0,yaw:0}),low=Math.min(M4.pt(J.shinL,JOINTS.wheelL[1])[1],M4.pt(J.shinR,JOINTS.wheelR[1])[1]);r.y=(m||Math.abs(-241-low)>.05)?-241-low:0;if(m==='jump'){r.y=Math.max(r.y,this.base-this.lowY(J))+this.jh;if(t>=this.JUMP){this.jh=0;this.set('')}}
+  const J=fk(this.pose,{x:0,y:0,z:0,yaw:0}),low=Math.min(M4.pt(J.shinL,JOINTS.wheelL[1])[1],M4.pt(J.shinR,JOINTS.wheelR[1])[1]);r.y=(m||Math.abs(-241-low)>.05)?-241-low:0;const jt=m==='jump'?t:m==='pad'&&this.pAct==='jump'?this.pT:-1;if(jt>=0){r.y=Math.max(r.y,this.base-this.lowY(J))+this.jh;if(jt>=this.JUMP){this.jh=0;if(m==='jump')this.set('');else this.pAct=''}}
   this.J=fk(this.pose,r);
   if(this.box?.held){this.box.p=this.mid(this.J);this.box.yaw=r.yaw}
   if(m){this.battery=Math.max(0,this.battery-dt*(.12+(this.vel>0?.16:0)+this.load*.2));if(this.battery<=1&&m!=='wave'){this.set('');toast('Batería virtual agotada: el robot se ha detenido. Pulsa «Recargar».','warn')}}},
