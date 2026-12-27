@@ -47,7 +47,8 @@ Grupos habituales: ${GROUPS.join(', ')}.
 
 Articulaciones («joint»: con qué se mueve la pieza al animar) y su punto de giro en reposo:
 ${Object.entries(JOINTS).map(([k,[pa,q]])=>`- ${k} (${JN[k]}), pivote [${q.join(', ')}]${pa?', cuelga de '+pa:''}`).join('\n')}
-Los pivotes no se pueden mover. Coloca cabeza, brazos, piernas y ruedas cerca de los suyos para que caminar, saludar, bailar o saltar se vean bien. Si una pieza no encaja con ninguna articulación, usa root o torso.`;
+Los pivotes no se pueden mover. Coloca cabeza, brazos, piernas y ruedas cerca de los suyos para que caminar, saludar, bailar o saltar se vean bien. Si una pieza no encaja con ninguna articulación, usa root o torso.
+mecFL, mecFR, mecRL y mecRR son las cuatro ruedas mecanum de un rover (delantera y trasera, izquierda y derecha); giran en el eje X sobre su pivote y su radio nominal es 62 mm. Para la animación «Conducir mecanum», pon cada rueda entera (rodillos, discos y buje) centrada en el pivote de su articulación y en el grupo «Ruedas». La torreta de un rover puede ir en head para que gire a los lados. Las demás animaciones no mueven estas ruedas.`;
 
 const TIPOS=Object.keys(TYPES).filter(t=>t!=='mesh');
 const v3S=d=>({type:'array',items:{type:'number'},minItems:3,maxItems:3,description:d});
