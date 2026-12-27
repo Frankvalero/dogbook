@@ -472,8 +472,22 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
  BOX:[172,88,92],
  set(m){if(m&&this.battery<=1&&m!=='wave'){toast('Batería virtual agotada. Pulsa «Recargar».','warn');return false}
   if(this.mode==='mission'&&m!=='mission'){this.box=this.tables=null;this.load=0;this.carry=false}
-  this.mode=m;this.t=this.st=this.step=0;this.vel=0;if(m==='mission')this.startMission();if(m==='walk'){this.home=[this.root.x,this.root.z,this.root.yaw]}
+  this.mode=m;this.t=this.st=this.step=0;this.vel=0;if(m==='mission')this.startMission();if(m==='walk'){this.home=[this.root.x,this.root.z,this.root.yaw]}if(m==='jump'){this.jh=0;this.base=Math.min(FLOOR,this.lowY(fk({},{x:0,y:0,z:0,yaw:0})))}
   if(!m){this.state='En reposo'}this.say=m==='wave'?'¡Hola! Soy tu robot guía DogBook.':'';if(m==='wave')speak(this.say);return true},
+ /* salto: punto más bajo de las piezas visibles para una pose, con la base en el origen. Las esquinas de la caja de cada pieza dan una cota; solo se recorren los vértices de las piezas que pueden ser las más bajas */
+ lowY(J){const L=[];for(const p of parts){if(!p.visible)continue;const M=M4.mul(J[p.joint]||J.root,partM(p)),h=p.size.map(v=>v/2);let b=Infinity;for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])b=Math.min(b,M4.pt(M,[x*h[0],y*h[1],z*h[2]])[1]);L.push([b,M,p])}
+  L.sort((a,b)=>a[0]-b[0]);let lo=Infinity;for(const [b,M,p] of L){if(b>=lo)break;const g=geoOf(p).p;for(let k=0;k<g.length;k+=3)lo=Math.min(lo,M[1]*g[k]+M[5]*g[k+1]+M[9]*g[k+2]+M[13])}return lo},
+ /* salto de 1,2 s: preparación (0–0,35), impulso (0,35–0,45), vuelo parabólico (0,4–0,95) y aterrizaje (0,95–1,2) */
+ JUMP:1.2,
+ jump(t){const E=q=>q*q*(3-2*q),c01=q=>clamp(q,0,1);let crouch=0,arms=0;
+  if(t<.35){const q=E(c01(t/.35));crouch=q;arms=q*38}
+  else if(t<.45){const q=E(c01((t-.35)/.1));crouch=1-q;arms=38-q*178}
+  else if(t<.95){crouch=0;arms=-140}
+  else{const q=c01((t-.95)/.25);crouch=Math.sin(Math.PI*q)*.55;arms=-140*(1-E(q))}
+  const s=c01((t-.4)/.55);this.jh=t>.4&&t<.95?80*4*s*(1-s):0;
+  const air=t>.45&&t<.95?Math.sin(Math.PI*s)*10:0;
+  this.state=t<.35?'Saltando · preparación':t<.95?'Saltando · en el aire':'Saltando · aterrizaje';
+  return {torso:[crouch*7,0,0],head:[-crouch*4,0,0],legL:[-crouch*28-air,0,0],legR:[-crouch*28-air,0,0],shinL:[crouch*56+air*1.6,0,0],shinR:[crouch*56+air*1.6,0,0],armL:[arms,0,-6],armR:[arms,0,6],foreL:[-crouch*14,0,0],foreR:[-crouch*14,0,0]}},
  reset(){this.set('');this.root={x:0,y:0,z:0,yaw:0};this.pose={};this.wL=this.wR=0},
  pick:{torso:[8,0,0],head:[12,0,0],armL:[-52,0,-13],armR:[-52,0,13],foreL:[-22,0,0],foreR:[-22,0,0]},
  hold:{torso:[-3,0,0],head:[2,0,0],armL:[-62,0,0],armR:[-62,0,0],foreL:[-26,0,0],foreR:[-26,0,0]},
@@ -506,12 +520,13 @@ const Sim={mode:'',t:0,speed:1,pose:{},root:{x:0,y:0,z:0,yaw:0},battery:100,load
   if(m==='walk'){this.state='Caminando';const w=t*4.6,s=Math.sin(w),c=Math.cos(w),R=230,v=62;this.vel=v;r.yaw+=v/R*dt;r.x+=Math.sin(r.yaw)*v*dt;r.z+=Math.cos(r.yaw)*v*dt;const K=q=>Math.max(0,q)*26;T={torso:[2.5,s*4,s*1.4],head:[-1,-s*4,-s*1.4],legL:[-s*15-K(c)*.45,0,0],legR:[s*15-K(-c)*.45,0,0],shinL:[K(c),0,0],shinR:[K(-c),0,0],armL:[s*24,0,-3],armR:[-s*24,0,3],foreL:[-20,0,0],foreR:[-20,0,0]};k=22}
   if(m==='dance'){this.state='Bailando';const b=t*6.2,s=Math.sin(b/2),ph=Math.floor(t/3.4)%3;r.yaw+=(ph===2?3.7:Math.cos(b/2)*.8)*dt;T={torso:[3*Math.sin(b),s*10,s*5],head:[6*Math.sin(b),-s*12,s*9],legL:[0,0,-s*4],legR:[0,0,-s*4],shinL:[0,0,s*4],shinR:[0,0,s*4],armL:ph===1?[0,0,-150+s*18]:[-60+s*50,0,-16],armR:ph===1?[0,0,150+s*18]:[-60-s*50,0,16],foreL:ph===1?[0,0,s*22]:[-60,0,0],foreR:ph===1?[0,0,s*22]:[-60,0,0]};k=14}
   if(m==='drive'){const K=this.keys,f=(K.u?1:0)-(K.d?1:0),g=(K.l?1:0)-(K.r?1:0);this.dv=lerp(this.dv||0,f*190,1-Math.exp(-5*dt));this.dw=lerp(this.dw||0,g*1.9,1-Math.exp(-7*dt));r.yaw+=this.dw*dt;const nx=r.x+Math.sin(r.yaw)*this.dv*dt,nz=r.z+Math.cos(r.yaw)*this.dv*dt;if(Math.hypot(nx,nz)<900){r.x=nx;r.z=nz}this.wL+=(this.dv+this.dw*88)*dt/42;this.wR+=(this.dv-this.dw*88)*dt/42;this.vel=Math.abs(this.dv);this.state=this.vel>4||Math.abs(this.dw)>.05?'Conducción manual':'Conducción manual · en espera';T={torso:[this.dv*.022,0,this.dw*2],head:[-this.dv*.012,this.dw*13,0],armL:[this.dv*.07,0,-5],armR:[this.dv*.07,0,5],foreL:[-12,0,0],foreR:[-12,0,0]}}
+  if(m==='jump'){T=this.jump(t);k=30}
   if(m==='mission')T=this.mission(dt)||{};
   if(m==='mission')k=5.5;
   const e=1-Math.exp(-k*dt);for(const j in JOINTS){if(j==='root'||j.startsWith('wheel'))continue;const a=this.pose[j]||(this.pose[j]=[0,0,0]),b=T[j]||[0,0,0];for(let q=0;q<3;q++)a[q]=lerp(a[q],b[q],e)}
   this.pose.wheelL=[this.wL/RAD,0,0];this.pose.wheelR=[this.wR/RAD,0,0];
   /* apoyo: la rueda más baja siempre toca el suelo */
-  const J=fk(this.pose,{x:0,y:0,z:0,yaw:0}),low=Math.min(M4.pt(J.shinL,JOINTS.wheelL[1])[1],M4.pt(J.shinR,JOINTS.wheelR[1])[1]);r.y=(m||Math.abs(-241-low)>.05)?-241-low:0;
+  const J=fk(this.pose,{x:0,y:0,z:0,yaw:0}),low=Math.min(M4.pt(J.shinL,JOINTS.wheelL[1])[1],M4.pt(J.shinR,JOINTS.wheelR[1])[1]);r.y=(m||Math.abs(-241-low)>.05)?-241-low:0;if(m==='jump'){r.y=Math.max(r.y,this.base-this.lowY(J))+this.jh;if(t>=this.JUMP){this.jh=0;this.set('')}}
   this.J=fk(this.pose,r);
   if(this.box?.held){this.box.p=this.mid(this.J);this.box.yaw=r.yaw}
   if(m){this.battery=Math.max(0,this.battery-dt*(.12+(this.vel>0?.16:0)+this.load*.2));if(this.battery<=1&&m!=='wave'){this.set('');toast('Batería virtual agotada: el robot se ha detenido. Pulsa «Recargar».','warn')}}},
