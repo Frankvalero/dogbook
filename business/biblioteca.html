@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Biblioteca infantil | DogBook</title>
+<meta name="description" content="200 cuentos infantiles originales con perros protagonistas: ilustrados, narrados en español y con música.">
+<meta name="theme-color" content="#07080c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080c'/%3E%3Cg fill='%23e3b962'%3E%3Cellipse cx='16' cy='21' rx='7' ry='6'/%3E%3Ccircle cx='8' cy='13' r='3'/%3E%3Ccircle cx='13' cy='8' r='3'/%3E%3Ccircle cx='19' cy='8' r='3'/%3E%3Ccircle cx='24' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="bib">
+<a class="saltar" href="#libros">Saltar a los libros</a>
+<header class="cab">
+<a class="marca" href="index.html">DOGBOOK<small>BIBLIOTECA</small></a>
+<nav id="nav" aria-label="Menú principal"><a href="index.html#soluciones">Soluciones</a><a href="index.html#sectores">Sectores</a><a href="biblioteca.html" aria-current="page">Biblioteca</a><a href="index.html#empresas">Empresas</a><a href="index.html#contacto">Contacto</a></nav>
+<button class="boton sec menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menú</button>
+</header>
+<main>
+<section class="escena portada"><video data-fondo muted loop playsinline preload="none" poster="video/libros.jpg" aria-hidden="true" tabindex="-1"><source src="video/libros.webm" type="video/webm"><source src="video/libros.mp4" type="video/mp4"></video><div class="velo"></div>
+<div class="dentro"><h1>200 cuentos con hocico</h1><p>Ábrelos, escúchalos y pasa las páginas. Cada uno tiene sus dibujos, su voz y su música.</p>
+<div class="acciones"><button class="boton" id="azar" type="button">Abrir uno al azar</button></div></div></section>
+<section class="dentro" id="libros" style="padding-bottom:90px">
+<div class="filtros"><label>Buscar<input id="buscar" type="search" placeholder="Dragón, luna, galletas…"></label><label>Edad<select id="edad"><option value="">Todas las edades</option></select></label><label>Autor<select id="autor"><option value="">Todos los autores</option></select></label><label>Formato<select id="formato"><option value="">Todos los formatos</option></select></label></div>
+<div class="temas" id="temas" role="group" aria-label="Temas"></div>
+<div class="cuenta"><span id="cuenta" role="status"></span><button class="enlace" id="limpiar" type="button">Quitar filtros</button></div>
+<div class="estante" id="estante"></div>
+<div class="mas"><button class="boton sec" id="mas" type="button">Ver más cuentos</button></div>
+<details><summary>Añadir mis propios libros</summary>
+<p>Elige un archivo JSON con una lista de libros: título, autor, categoría, formato y portada. Se guardan solo en este navegador.</p>
+<label>Archivo JSON<input type="file" id="archivo" accept=".json,application/json"></label><p id="mensaje" role="status"></p><button class="enlace" id="borrar" type="button" hidden>Quitar mis libros</button></details>
+</section>
+</main>
+<footer>
+<p>DogBook Business es un prototipo.</p>
+<p>Cuentos, dibujos y música creados con IA y código para DogBook. Voces sintéticas: Kokoro-82M (licencia Apache 2.0). Escenas del salón y del bosque: imágenes generadas con Microsoft Copilot.</p>
+<p><a href="../index.html">Ver los robots de DogBook</a></p>
+</footer>
+<button class="pausa" id="pausa" type="button">Parar los fondos</button>
+<dialog id="lector" aria-label="Lector de cuentos"><div class="cuento">
+<div class="ambiente" id="ambiente"></div>
+<div class="barra"><strong id="nombre"></strong><button class="redondo mus" id="musica" type="button" aria-pressed="true" aria-label="Música de fondo">♫<span>Música</span></button><button class="redondo" id="cerrar" type="button" aria-label="Cerrar el cuento">✕</button></div>
+<div class="mesa"><div class="pliego" id="pliego"></div></div>
+<div class="mando"><button class="redondo" id="antes" type="button" aria-label="Página anterior">‹</button><button class="redondo toca" id="voz" type="button">Escuchar</button><button class="redondo" id="luego" type="button" aria-label="Página siguiente">›</button></div>
+<div class="aviso" id="aviso" role="status" hidden></div>
+</div></dialog>
+<script src="libros.js"></script>
+<script src="voces.js"></script>
+<script src="ilustra.js"></script>
+<script src="comun.js"></script>
+<script src="biblioteca.js"></script>
+</body>
+</html>

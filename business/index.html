@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DogBook Business</title>
+<meta name="description" content="200 cuentos infantiles ilustrados, con voz y música, y un espacio para los negocios del mundo canino.">
+<meta name="theme-color" content="#07080c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080c'/%3E%3Cg fill='%23e3b962'%3E%3Cellipse cx='16' cy='21' rx='7' ry='6'/%3E%3Ccircle cx='8' cy='13' r='3'/%3E%3Ccircle cx='13' cy='8' r='3'/%3E%3Ccircle cx='19' cy='8' r='3'/%3E%3Ccircle cx='24' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="saltar" href="#soluciones">Saltar al contenido</a>
+<header class="cab">
+<a class="marca" href="#inicio">DOGBOOK<small>BUSINESS</small></a>
+<nav id="nav" aria-label="Menú principal"><a href="#soluciones">Soluciones</a><a href="#sectores">Sectores</a><a href="biblioteca.html">Biblioteca</a><a href="#empresas">Empresas</a><a href="#contacto">Contacto</a></nav>
+<a class="boton" href="biblioteca.html">Abrir la biblioteca</a>
+<button class="boton sec menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menú</button>
+</header>
+<main>
+<section class="escena portada" id="inicio"><video data-fondo muted loop playsinline preload="none" poster="video/hero.jpg" aria-hidden="true" tabindex="-1"><source src="video/hero.webm" type="video/webm"><source src="video/hero.mp4" type="video/mp4"></video><div class="velo"></div>
+<div class="dentro"><h1>Donde los perros cuentan cuentos</h1>
+<p>Una biblioteca de 200 cuentos ilustrados, con voz y música, y un punto de encuentro para los negocios del mundo canino.</p>
+<div class="acciones"><a class="boton" href="biblioteca.html">Escuchar un cuento</a><a class="boton sec" href="#soluciones">Explorar soluciones</a></div></div>
+</section>
+<section class="bloque"><div class="dentro"><h2>Elige por la portada</h2><p>Cada cuento tiene sus dibujos, su voz y su música.</p><div class="carrete" id="carrete" tabindex="0" role="region" aria-label="Cuentos destacados"></div></div></section>
+<section class="bloque" id="soluciones" style="padding-top:20px"><div class="dentro"><h2>Lo que tu empresa necesita para conectar</h2><p>La biblioteca ya está abierta. El resto de servicios se encuentra en preparación.</p>
+<div class="fila">
+<article class="ficha"><span class="estado ya">Disponible</span><h3>Biblioteca infantil</h3><p>200 cuentos con perros protagonistas, para leer o escuchar.</p><a href="biblioteca.html">Ver la biblioteca</a></article>
+<article class="ficha"><span class="estado">En preparación</span><h3>Directorio de empresas</h3><p>Perfiles profesionales, sectores y contactos comerciales.</p><a href="#empresas">Saber más</a></article>
+<article class="ficha"><span class="estado">En preparación</span><h3>Catálogo B2B</h3><p>Un escaparate de productos y servicios entre negocios.</p><a href="#sectores">Ver los sectores</a></article>
+<article class="ficha"><span class="estado">En preparación</span><h3>Presupuestos</h3><p>Solicitudes comerciales y propuestas de colaboración.</p><a href="#contacto">Preparar una solicitud</a></article>
+</div></div></section>
+<section class="escena sectores bloque" id="sectores"><video data-fondo muted loop playsinline preload="none" poster="video/bosque.jpg" aria-hidden="true" tabindex="-1"><source src="video/bosque.webm" type="video/webm"><source src="video/bosque.mp4" type="video/mp4"></video><div class="velo"></div>
+<div class="dentro"><div class="texto"><h2>Un camino para cada sector canino</h2><p>De la librería del barrio a la clínica veterinaria: cada negocio tiene su sitio.</p>
+<ul><li>Editoriales y librerías</li><li>Alimentación y accesorios</li><li>Educación y adiestramiento</li><li>Clínicas veterinarias</li></ul></div></div>
+</section>
+<section class="bloque" id="empresas"><div class="dentro dos"><div><h2>Tu negocio, dentro de DogBook</h2><p>Así será el espacio para empresas cuando abra el directorio.</p></div>
+<ul class="lista"><li><b>Presencia profesional</b><span>Una ficha clara para presentar tu empresa.</span></li><li><b>Visibilidad comercial</b><span>Productos, servicios y especialidades bien ordenados.</span></li><li><b>Contacto directo</b><span>Un camino corto para pedir información.</span></li></ul></div></section>
+<section class="escena volando" ><video data-fondo muted loop playsinline preload="none" poster="video/libros.jpg" aria-hidden="true" tabindex="-1"><source src="video/libros.webm" type="video/webm"><source src="video/libros.mp4" type="video/mp4"></video><div class="velo"></div><div class="dentro"><h2>Esta noche, ¿cuál toca?</h2><p>Hay cuentos de aventuras, de risa y de irse quedando dormido.</p><div class="acciones"><a class="boton" href="biblioteca.html#sorpresa">Abrir uno al azar</a><a class="boton sec" href="biblioteca.html#tema-dormir">Cuentos para dormir</a></div></div></section>
+<section class="bloque" id="contacto"><div class="dentro dos"><div><h2>¿Quieres formar parte?</h2><p>Rellena los datos y prepararemos el texto de tu solicitud para que lo copies.</p><p>Esta página no envía ni guarda nada: el envío directo todavía no está conectado.</p></div>
+<form id="contact"><label>Nombre de la empresa<input name="empresa" required maxlength="80" autocomplete="organization"></label><label>Correo electrónico<input type="email" name="correo" required autocomplete="email"></label><label>Sector<select name="sector"><option>Editoriales y librerías</option><option>Tiendas caninas</option><option>Educación y formación</option><option>Veterinaria</option><option>Otros</option></select></label><label>Mensaje<textarea name="mensaje" required maxlength="1500"></textarea></label><button type="submit" class="boton">Copiar la solicitud</button><p id="estado" role="status"></p></form></div></section>
+</main>
+<footer>
+<p>DogBook Business es un prototipo.</p>
+<p>Cuentos, dibujos y música creados con IA y código para DogBook. Voces sintéticas: Kokoro-82M (licencia Apache 2.0). Escenas del salón y del bosque: imágenes generadas con Microsoft Copilot.</p>
+<p><a href="../index.html">Ver los robots de DogBook</a></p>
+</footer>
+<button class="pausa" id="pausa" type="button">Parar los fondos</button>
+<script src="libros.js"></script>
+<script src="ilustra.js"></script>
+<script src="comun.js"></script>
+<script>
+// Una muestra de temas y escenarios distintos
+document.getElementById('carrete').append(...['El dragón friolero', 'Balsa de tres tablas', 'El planeta de los bostezos', 'El erizo que quería un abrazo', 'La maga de las cosas pequeñas', 'Nieve a la vista', 'La ballena que coleccionaba canciones', 'El robot que no sabía ladrar', 'Pata de palo, corazón de oro', 'La luna tiene sueño'].map(t => LIBROS.findIndex(b => b.titulo === t)).filter(n => n >= 0).map(n => tapa(n)));
+document.getElementById('contact').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = new FormData(e.target), estado = document.getElementById('estado');
+  const texto = `Solicitud para DogBook Business\nEmpresa: ${d.get('empresa')}\nCorreo: ${d.get('correo')}\nSector: ${d.get('sector')}\n\n${d.get('mensaje')}`;
+  try { await navigator.clipboard.writeText(texto); estado.textContent = 'Solicitud copiada. Ya puedes pegarla en un correo o un mensaje.'; }
+  catch { estado.textContent = 'El navegador no ha permitido copiar. Selecciona este texto: ' + texto; }
+});
+</script>
+</body>
+</html>
